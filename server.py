@@ -1,6 +1,6 @@
 """약챙김 MCP 서버 (MCP Streamable HTTP).
 
-실행: python server.py  → http://0.0.0.0:8000/mcp  (PORT 환경 변수가 있으면 그 포트)
+실행: python server.py  → http://0.0.0.0:8000/mcp  (MCP_PORT 환경 변수가 있으면 그 포트)
 필요한 환경 변수: DATA_GO_KR_SERVICE_KEY (공공데이터포털 일반 인증키. 빌더에서는 '시크릿'에 넣는다)
 """
 from __future__ import annotations
@@ -109,5 +109,5 @@ def build_app():
 
 
 if __name__ == "__main__":
-    uvicorn.run(build_app(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")),
+    uvicorn.run(build_app(), host="0.0.0.0", port=int(os.environ.get("MCP_PORT", "8000")),
                 proxy_headers=True, forwarded_allow_ips="*", access_log=False)

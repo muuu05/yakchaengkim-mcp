@@ -21,7 +21,7 @@
 ```bash
 pip install -r requirements.txt
 export DATA_GO_KR_SERVICE_KEY=...   # 공공데이터포털 일반 인증키 (저장소에 넣지 마세요)
-python server.py                    # http://localhost:8000/mcp  (PORT 환경 변수로 포트 변경)
+python server.py                    # http://localhost:8000/mcp  (MCP_PORT 환경 변수로 포트 변경)
 ```
 
 - MCP Streamable HTTP, 상태 없는(stateless) 서버입니다. 루트(`/`)로 온 MCP 요청도 `/mcp`로 처리하고, `GET /` 와 `/healthz` 는 상태 확인용으로 200을 돌려줍니다.
@@ -30,7 +30,7 @@ python server.py                    # http://localhost:8000/mcp  (PORT 환경 �
 
 리소스 → MCP Server → MCP Server 생성 → Git 소스 빌드
 - Git URL: 이 저장소, 브랜치 `main`, Dockerfile 경로 `Dockerfile`
-- 컨테이너 포트: 비워 두면 8000
+- 컨테이너 포트: 8000 (빌더가 `PORT` 이름을 예약하므로 서버는 `PORT` 대신 `MCP_PORT`를 읽고, 기본값은 8000)
 - 시크릿: `DATA_GO_KR_SERVICE_KEY` (값은 등록하는 사람이 직접 입력)
 
 ## 시험
