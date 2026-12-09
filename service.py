@@ -11,7 +11,7 @@ MAX_DRUGS = 15
 
 
 def _error(err: Exception) -> dict:
-    return {"status": "오류", "message": f"{err} 잠시 뒤 다시 시도해 주세요.", "source": logic.SOURCE}
+    return {"status": "오류", "message": f"식약처 공공데이터를 가져오지 못함 ({err})", "source": logic.SOURCE}
 
 
 def _seq(value) -> str:
@@ -23,9 +23,9 @@ class Yakchaengkim:
         self.client = client or MfdsClient()
 
     async def find_drug(self, name: str) -> dict:
-        name = str(name or "").strip()
+        name = logic.search_name(name)
         if not name:
-            return {"status": "못 찾음", "query": name, "message": "약 이름이 비어 있어요.", "source": logic.SOURCE}
+            return {"status": "못 찾음", "message": "검색할 약 이름 없음", "source": logic.SOURCE}
         exact_keys = set(logic.name_variants(name))
         try:
             for key in logic.search_keys(name):
@@ -43,13 +43,12 @@ class Yakchaengkim:
     async def drug_guide(self, item_seq: str) -> dict:
         seq = _seq(item_seq)
         if not seq:
-            return {"status": "못 찾음", "message": "품목기준코드가 비어 있어요. find_drug로 먼저 품목을 확정하세요.",
-                    "source": logic.SOURCE}
+            return {"status": "못 찾음", "message": "품목기준코드 없음", "source": logic.SOURCE}
         try:
             item = await self._detail(seq)
             if not item:
                 return {"status": "못 찾음", "item_seq": seq,
-                        "message": "이 품목기준코드의 허가 정보를 찾지 못했어요.", "source": logic.SOURCE}
+                        "message": "이 품목기준코드의 허가 정보 없음", "source": logic.SOURCE}
             if str(item.get("ETC_OTC_CODE") or "").strip() == "일반의약품":
                 _, easy = await self.client.get("easy", {"itemSeq": seq, "pageNo": 1, "numOfRows": 3})
                 hit = next((e for e in easy if _seq(e.get("itemSeq")) == seq), None)
@@ -62,8 +61,7 @@ class Yakchaengkim:
     async def check_dur(self, item_seqs: list[str]) -> dict:
         seqs = list(dict.fromkeys(s for s in (_seq(v) for v in (item_seqs or [])) if s))[:MAX_DRUGS]
         if not seqs:
-            return {"status": "오류", "message": "확인할 품목기준코드가 없어요. find_drug로 먼저 품목을 확정하세요.",
-                    "source": logic.SOURCE}
+            return {"status": "오류", "message": "확인할 품목기준코드 없음", "source": logic.SOURCE}
         try:
             details = await asyncio.gather(*(self._detail(s) for s in seqs))
             names = {s: (logic.base_name(d.get("ITEM_NAME")) if d else s) for s, d in zip(seqs, details)}

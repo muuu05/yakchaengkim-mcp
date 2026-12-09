@@ -70,7 +70,15 @@ def test_mcp_roundtrip_on_both_paths():
             names, tools, found, dur, sched, guide = asyncio.run(_session_calls(f"http://127.0.0.1:{port}{path}"))
             assert names == ["check_dur", "drug_guide", "find_drug", "make_schedule"]
             desc = {t.name: t.description for t in tools.tools}
-            assert "추측해서 고르지 마세요" in desc["find_drug"]
+            # 도구 설명에는 기능만: 에이전트에게 시키는 문장(…하세요/…마세요)이 없어야 한다 (빌더 자동 검수 기준)
+            for name, text in desc.items():
+                assert not any(d in text for d in ("하세요", "마세요", "주세요", "부르세요", "쓰세요")), name
+            assert "확정" in desc["find_drug"]
+            ann = {t.name: t.annotations for t in tools.tools}
+            assert all(a is not None and a.read_only_hint and a.destructive_hint is False for a in ann.values())
+            assert ann["make_schedule"].open_world_hint is False and ann["find_drug"].open_world_hint is True
+            schema = {t.name: json.dumps(t.input_schema, ensure_ascii=False) for t in tools.tools}
+            assert not any(d in s for s in schema.values() for d in ("하세요", "마세요", "그대로 쓴다"))
             assert _payload(found)["status"] == "확정"
             assert _payload(dur)["efficacy_duplicate"][0]["group"] == "해열진통소염제"
             assert "| 아침 | 노바스크정5밀리그람 1정, 에어탈정 1정 (식후) |" in _payload(sched)["table"]
